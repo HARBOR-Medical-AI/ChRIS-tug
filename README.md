@@ -56,6 +56,7 @@ This repository is also a GitHub Action: it brings up a throwaway ChRIS for a pl
 
 - [docs/overview.adoc](docs/overview.adoc): what tug is, why it is separate from porter, and how a ChRIS comes up on the ground.
 - [docs/howto.adoc](docs/howto.adoc): the tasks, step by step.
+- [docs/docker.adoc](docs/docker.adoc): a ChRIS on Docker or podman from the command line, `minimal` or `complete`, with no web interface.
 - [docs/cloud.adoc](docs/cloud.adoc): tug in a cloud tenancy: virtual machines, OpenShift sizes and growth, storage, public names, costs.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how changes are made.
 
