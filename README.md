@@ -56,6 +56,7 @@ This repository is also a GitHub Action: it brings up a throwaway ChRIS for a pl
 
 - [docs/overview.adoc](docs/overview.adoc): what tug is, why it is separate from porter, and how a ChRIS comes up on the ground.
 - [docs/howto.adoc](docs/howto.adoc): the tasks, step by step.
+- [docs/cloud.adoc](docs/cloud.adoc): tug in a cloud tenancy: virtual machines, OpenShift sizes and growth, storage, public names, costs.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how changes are made.
 
 tug's code lives in the [mise](https://github.com/HARBOR-Medical-AI/mise) repository (porter, stratus, chell, ARGUS). This repository holds what a user starts from: the launcher, the declaration of a local ChRIS, the GitHub Action, and the documentation.

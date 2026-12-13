@@ -108,5 +108,6 @@ tug succeeds miniChRIS-docker, which gave a developer a ChRIS from a hand-writte
 
 == Further reading
 
+* xref:cloud.adoc[tug in the cloud]: virtual machines, OpenShift sizes and growth, storage, public names and costs.
 * The stratus design: `docs/stratus.adoc` in the mise repository.
 * The HARBOR architecture records, which set the two logins, the single public door, and the bootstrap.

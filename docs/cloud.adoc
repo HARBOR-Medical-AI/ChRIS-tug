@@ -1,0 +1,79 @@
+= tug in the cloud
+:toc: left
+:toclevels: 2
+:icons: font
+:arch: https://github.com/HARBOR-Medical-AI/architecture-design/blob/main
+
+A tug that holds a cloud tenancy's credentials builds and runs ChRIS there as well as on the local machine. This document covers what tug does in a tenancy: the kinds of Trusted Domain it builds, how a cluster is sized and grown, where a ChRIS's data lives, how people reach it, and what it costs. The steps themselves are in xref:howto.adoc#_reach_a_cloud_tenancy[the howto].
+
+The design these rest on is the HARBOR architecture's {arch}/architecture/deployment/main.adoc[deployment chapter]. Where a section here follows one of its decisions, it says which.
+
+== The tenancy
+
+tug reaches a tenancy with that tenancy's own API key, kept on the machine tug runs on. For Oracle Cloud Infrastructure that is `~/.oci/config` and the key file it names. No ChRIS account stands in for it, and no ChRIS can reach it: the key is tug's login to the tenancy, and only tug holds it.
+
+Within the tenancy, each ChRIS stands on a *Trusted Domain*: the ground and the ChRIS on it, managed as one unit. The deployment chapter's {arch}/architecture/deployment/main.adoc#_foundations[Foundations] section describes the kinds of ground; tug offers two in a tenancy.
+
+== A virtual machine
+
+*NEW* › *VM* builds one cloud machine sized for ChRIS, with its data on a volume of its own that outlives the machine. ChRIS runs on it under Docker Compose. A rebuilt machine finds its data volume again.
+
+A VM is the cheapest way to a ChRIS in the cloud, and the right one for a small site or a public service such as the ChRIS plugin store.
+
+== An OpenShift cluster
+
+*NEW* › *OPENSHIFT* builds an OpenShift cluster in the tenancy and deploys ChRIS onto it.
+
+=== Sizes
+
+Three tiers are offered as a starting point. Each worker is 4 vCPU and 40 GiB: the smallest node that runs one FreeSurfer-class plugin (16 GiB) beside ChRIS's own services.
+
+[cols="1,1,1,2"]
+|===
+| Tier | Control plane | Workers | What it is for
+
+| COMPACT | 1 node | 1 | The least that runs ChRIS and its plugins, slowly. No high availability.
+| BASIC | 1 node | 2 | More room for plugins. A worker can fail; the control plane cannot.
+| STANDARD | 3 nodes | 3 | Production. Any one node can fail and the cluster carries on.
+|===
+
+A control plane is one node or three, never two. Its database (etcd) keeps working only while a majority of its copies agree; two copies are lost as soon as either is, which is worse than one.
+
+Prices are read from the cloud's price list when you size the cluster, and shown before anything is built.
+
+=== Workers are added after the install
+
+The control plane is installed alone, one node or three. The workers are added once it is up, by the same mechanism Red Hat and Oracle document for adding nodes to a running cluster. Every tier is built this way, and so is a cluster that grows later:
+
+[source]
+----
+cluster grow <name> --workers <count>
+----
+
+Growing only adds workers. It asks first, with what the added workers cost. A GPU node is added the same way.
+
+=== Where ChRIS keeps its files
+
+A ChRIS's files are on shared network storage from the first build: OCI File Storage, mounted by every node (a ReadWriteMany volume). pfcon, which runs the plugins, works on that same storage in place, so a plugin can run on any worker and the plugins of a busy ChRIS spread across them. The database is on a block volume of its own.
+
+When a cluster is torn down, the file system holding ChRIS's files is kept unless you ask for it to go too. A cluster rebuilt under the same name mounts it again.
+
+== How people reach a ChRIS in the cloud
+
+People reach a ChRIS through its porter, at a public name the operator chooses, for example a site's own name under the project's domain. porter's address carries a trusted certificate from Let's Encrypt. This follows the architecture's decision that porter is the one public door: the ChRIS backend itself is never given a public address.
+
+If the chosen name lies in a DNS zone the tenancy holds, tug writes its record. If it lies elsewhere, tug says exactly which record to add there, and waits until the name resolves before asking for a certificate.
+
+== Accounts
+
+A ChRIS in the cloud has no self-service sign-up. Its operator makes each person's account inside the ChRIS with `chris user add`, and removes one with `chris user rm`, which lists what the account owns before asking. See the deployment chapter's {arch}/architecture/deployment/main.adoc#_accounts_and_the_one_door[Accounts and the one door].
+
+== What it costs
+
+Anything that bills asks first, with its cost from the cloud's price list. A cluster's cost is the cost of its nodes, their boot volumes and its load balancers. Its file storage is billed for what it holds, from the moment there is something in it. The Red Hat subscription for OpenShift is separate and not in the cloud's price list.
+
+== Further reading
+
+* The {arch}/architecture/deployment/main.adoc[deployment chapter] of the HARBOR architecture: foundations, the target contract, profiles, and accounts.
+* The architecture's {arch}/decisions/README.adoc[decision records], among them the cluster sizes, the file store, the public address, and the two logins.
+* The stratus design, `docs/stratus.adoc` in the https://github.com/HARBOR-Medical-AI/mise[mise] repository: how each of these is built.
