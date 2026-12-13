@@ -1,0 +1,112 @@
+= tug: an overview
+:toc: left
+:toclevels: 2
+:icons: font
+
+tug is the program an operator runs to bring a ChRIS into existence and to look after it once it stands. This document explains what tug is, why it is a door of its own, and what happens between typing `npx @fnndsc/tug` and having a working ChRIS. The step-by-step tasks are in xref:howto.adoc[the howto].
+
+== The name
+
+*TUG Unlocks Ground.*
+
+The mise stack borrows its names from a harbour. A ChRIS is a vessel; each person who uses it has a berth; porter is the one who meets people at the quay and carries them to their berth. A tug does a different job: it moves the vessels themselves, pulling them into a berth and out again.
+
+The ground is whatever a ChRIS stands on: a container engine on a laptop, a virtual machine, an OpenShift cluster, the cloud account that pays for them. tug unlocks that ground, and porter never does.
+
+== Two planes, two doors
+
+A ChRIS has two kinds of user, and they need different things.
+
+A *researcher* or *clinician* works inside a ChRIS: they upload data, run plugins and pipelines, and read results. They need an account in that ChRIS and a door to reach it. That door is porter: it serves the ARGUS interface on the ChRIS's public name, checks a ChRIS account, and shows each person to their own berth.
+
+An *operator* builds and runs ChRIS: they choose where it runs, size it, deploy it, upgrade it, add workers, and tear it down. They need the credentials of the ground itself, such as a cloud API key or an SSH key, and a door that never faces the public. That door is tug.
+
+The two doors share their code. tug is porter running in its stratus-only mode, so the interface looks the same. But the logins are deliberately separate, and neither unlocks the other:
+
+* A ChRIS account, a ChRIS token, or a porter session never reaches tug. If a ChRIS is compromised, the cloud account under it is not.
+* tug's credential is the ground's own: being the local user who started it, the SSH key that reaches a server, the cloud key in `~/.oci/config`. There is no separate tug account and no password store.
+* tug listens on the machine it runs on and nowhere else. It is never given a public name.
+
+The reasons are the operator's. stratus must outlive the ChRIS it manages, so it cannot depend on one to log in. One tug manages many ChRIS and belongs to none of them. The researcher's and the operator's roles are different, and so are their risks. And a ChRIS hands each plugin a token that acts as its user, so a ChRIS identity must never be the key to a cloud account.
+
+== What runs where
+
+tug's code lives in the mise repository. This repository is what a user starts from.
+
+[cols="1,3"]
+|===
+| Part | What it is
+
+| `tug`
+| porter in its stratus-only mode: the local door, its browser launch, and the ARGUS interface's operator view.
+
+| stratus
+| The layer that knows the ground: Docker and podman hosts, virtual machines, OpenShift clusters, cloud tenancies. It declares, plans, builds and tears down, and it asks before anything that bills.
+
+| chell
+| The shell. Every line tug runs is a chell line, so whatever the screen does can also be typed, scripted, or replayed from a `.mise` file.
+
+| ARGUS
+| The interface. In tug it opens on the operator's view: the Trusted Domains this machine can reach, and NEW to make another.
+
+| ChRIS
+| CUBE (the backend) and pfcon (the compute gateway), with their database and queue. tug deploys the latest released pair everywhere, so a ChRIS on a laptop is the ChRIS on a cluster.
+|===
+
+== From one command to a running ChRIS
+
+=== tug starts
+
+`npx @fnndsc/tug` fetches tug and starts it. tug binds to the local machine only, makes a one-time token, and opens your browser at an address that carries it. On that first load the token is exchanged for a cookie that page scripts cannot read, and is then removed from the address and discarded. You land in the interface with nothing to type.
+
+The token is there for a reason, even on your own machine. On a shared server, other users can reach the same local port, and any web page open in your browser can send requests to `localhost`. The token is what keeps both of them out. You never see it, because the browser carries it for you.
+
+When tug cannot open a browser (on a server over SSH, or in a container), it prints the address instead. Forwarding the port with `ssh -L` makes that address work on your own machine, with your SSH key as the credential.
+
+=== The ground is read
+
+tug reads what this machine can reach:
+
+* The local container engine, found through its socket: Docker's, or rootless podman's, which serves the same API. Any ChRIS already running there is listed, even one tug did not build. One it did not build is shown read-only.
+* With cloud credentials present, the cloud tenancy: its virtual machines, its OpenShift clusters, what they cost and what is running.
+
+While anything is being read, the screen says so. A page that looks finished always is.
+
+=== A ChRIS is declared and deployed
+
+Pressing *NEW* asks first what kind of Trusted Domain to make:
+
+* *HOST*: this machine's Docker or podman.
+* *VM*: a cloud machine sized and built for ChRIS.
+* *OPENSHIFT*: a cluster in the tenancy.
+
+For a local ChRIS, tug declares this machine as a host and deploys ChRIS onto it. It does not run `docker compose` or `podman-compose`. stratus holds the description of the services, and applies it through the engine's API itself: the networks, the volumes, then each container in dependency order, waiting for each to be healthy before the next. One code path serves Docker and rootless podman alike, and nothing else has to be installed.
+
+pfcon, the part of ChRIS that runs plugins, is given the engine's socket so that it can start each plugin as a container of its own. On rootless podman that is podman's socket, and plugins run as your own user.
+
+The ChRIS has no shared default password. Its administrator's password is generated and kept by stratus on this machine. Accounts for people are made by the operator, inside the ChRIS, with `chris user add`; no one can sign themselves up.
+
+=== The same screen, further afield
+
+Nothing about the local case is special. Given cloud credentials, the same NEW builds a virtual machine or an OpenShift cluster, and the same lines deploy the same ChRIS onto it. On a cluster, a ChRIS's files live on shared network storage from the first build, so its plugins can run on any worker; a cluster can be grown by adding workers after it is installed; and the storage that holds a ChRIS's files is kept when the cluster is torn down.
+
+People reach a ChRIS in the cloud through that ChRIS's porter, at the public name the operator gives it. The ChRIS's backend itself is never exposed.
+
+== Declarations, not procedures
+
+Every ChRIS tug makes can be written down as a `.mise` file: a short script of the lines that declare and deploy it. This repository's own local ChRIS is one such file. Playing it again compares what exists with what is declared, and only changes the difference, asking first wherever that would bill or delete.
+
+A declaration is safe to replay. A setting left out means "keep what is there", not "reset it".
+
+== In continuous integration
+
+The GitHub Action in this repository brings up a throwaway ChRIS on the CI runner, with the same declaration and the same versions as everywhere else, and hands back its address and a freshly made user for a plugin's tests. Its user's password is generated for that run and passed masked, never fixed.
+
+== Where it came from
+
+tug succeeds miniChRIS-docker, which gave a developer a ChRIS from a hand-written compose file. tug keeps that simplicity (one command, then a working ChRIS) and drops the rest: there is no compose file to maintain, no well-known password, and no separate path for the laptop and the cloud. The same tug that brings up a ChRIS on a laptop brings one up in a tenancy.
+
+== Further reading
+
+* The stratus design: `docs/stratus.adoc` in the mise repository.
+* The HARBOR architecture records, which set the two logins, the single public door, and the bootstrap.

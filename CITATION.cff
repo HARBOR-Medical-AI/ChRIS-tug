@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use tug, please cite it as below."
+title: "ChRIS-tug: the operator's door to ChRIS and the ground it runs on"
+type: software
+authors:
+  - family-names: Pienaar
+    given-names: Rudolph
+    affiliation: "Boston Children's Hospital"
+    orcid: "https://orcid.org/0000-0002-8684-3185"
+repository-code: "https://github.com/HARBOR-Medical-AI/ChRIS-tug"
+license: MIT
+abstract: >-
+  tug brings up a full ChRIS on a laptop or server through the local Docker or
+  rootless podman engine, and builds and runs ChRIS on cloud virtual machines
+  and OpenShift clusters when it holds a tenancy's credentials. It is the
+  operator's door to the stratus layer of the mise stack, local only, with a
+  login separate from any ChRIS account.
+keywords:
+  - ChRIS
+  - medical imaging
+  - research computing
+  - OpenShift
+  - podman
+  - Docker
+  - infrastructure as code

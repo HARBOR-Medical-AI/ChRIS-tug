@@ -1,0 +1,157 @@
+= tug: how to
+:toc: left
+:toclevels: 2
+:icons: font
+
+Each task is a few steps. Why things work as they do is in xref:overview.adoc[the overview].
+
+== Prepare the machine
+
+tug needs a container engine and Node.js 24 or later.
+
+=== Linux with Docker
+
+Install Docker Engine from your distribution or from Docker's packages, and make sure your user can reach its socket (for example, by being in the `docker` group). Check it with:
+
+[source,bash]
+----
+docker info
+----
+
+=== Linux with rootless podman
+
+Install podman, then turn on its socket for your user:
+
+[source,bash]
+----
+systemctl --user enable --now podman.socket
+podman info
+----
+
+tug finds the socket under `$XDG_RUNTIME_DIR/podman/podman.sock`. Plugins then run as your own user.
+
+=== macOS
+
+Install Docker Desktop, or install podman and start its machine:
+
+[source,bash]
+----
+podman machine init
+podman machine start
+----
+
+=== Windows
+
+Use WSL 2 with a Linux distribution, then follow the Linux steps inside it. Docker Desktop with its WSL 2 backend also works.
+
+== Start tug
+
+[source,bash]
+----
+npx @fnndsc/tug
+----
+
+Your browser opens on tug's interface. Keep the terminal open: closing it stops tug. Running the same command again while tug is up only opens the browser again.
+
+If no browser opens (on a server, or in a container), tug prints an address. Open it in your browser.
+
+== Bring up a ChRIS on this machine
+
+. Press *NEW*.
+. Choose *HOST*. tug offers this machine's Docker or podman.
+. Confirm. tug declares this machine, deploys ChRIS onto it, and shows each service as it comes up.
+
+When it is done, the ChRIS appears under *TRUSTED DOMAINS* with its address. Its administrator's password is kept by tug; you never need to type it.
+
+The same, typed at the prompt:
+
+[source]
+----
+host new local --local
+chris deploy local --on local --profile minimal
+----
+
+== Add a person to a ChRIS
+
+People sign in to a ChRIS through its porter with an account the operator makes. No one can sign themselves up.
+
+[source]
+----
+chris user add alice --email alice@example.org --on local
+----
+
+tug asks for the password; leave it empty and one is generated and shown once. `--password-file <file>` reads it from a file instead. To remove an account:
+
+[source]
+----
+chris user rm alice --on local
+----
+
+tug lists everything the account owns that would be deleted with it, and asks before deleting. `--force` skips the question; it never deletes an administrator.
+
+== Use the tug on another machine
+
+tug listens only on the machine it runs on. On your own computer:
+
+[source,bash]
+----
+ssh -L 4182:localhost:4182 server
+----
+
+Then, on the server in that SSH session, start tug and open the address it prints in your local browser.
+
+== Reach a cloud tenancy
+
+Give tug the tenancy's API key. For Oracle Cloud, that is an `~/.oci/config` and its key file on the machine tug runs on. Start tug again: *TRUSTED DOMAINS* now lists the tenancy's virtual machines and clusters as well, and *NEW* offers *VM* and *OPENSHIFT*.
+
+Anything that would bill asks first, with what it costs.
+
+=== Size an OpenShift cluster
+
+*NEW* › *OPENSHIFT* › *SIZE* offers three tiers, each a starting point for the sliders:
+
+[cols="1,1,1,2"]
+|===
+| Tier | Control plane | Workers (4 vCPU, 40 GiB each) | What it holds
+
+| COMPACT | 1 | 1 | ChRIS and one FreeSurfer-class job; no high availability
+| BASIC | 1 | 2 | ChRIS and three such jobs; no high availability
+| STANDARD | 3 | 3 | ChRIS and five such jobs; survives losing any one node
+|===
+
+Moving any slider makes the size CUSTOM. A control plane is one node or three, never two. Workers are added after the control plane is installed, and a running cluster grows with:
+
+[source]
+----
+cluster grow <name> --workers <count>
+----
+
+== Take a ChRIS down
+
+From its row under *TRUSTED DOMAINS*, or typed for the ground it stands on:
+
+[source]
+----
+vm teardown <name>
+cluster teardown <name>
+----
+
+On a cluster, the storage that holds the ChRIS's files is kept unless you ask for it to go too, so a rebuild of the same name finds its data again.
+
+== Use it in CI
+
+[source,yaml]
+----
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: HARBOR-Medical-AI/ChRIS-tug@main
+        id: chris
+      - run: my-tests --cube "${{ steps.chris.outputs.cube-url }}"
+        env:
+          CHRIS_USER: ${{ steps.chris.outputs.cube-user }}
+----
+
+The ChRIS lasts for the job. Its user and password are made for that run.
