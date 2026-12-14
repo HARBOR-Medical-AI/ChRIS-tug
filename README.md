@@ -2,7 +2,6 @@
 
 `tug` puts a full ChRIS on your machine, and moves ChRIS onto and off the ground it runs on: your laptop, a server, a cloud tenancy, an OpenShift cluster.
 
-**TUG Unlocks Ground.** In a harbour, a tug moves ships into and out of their berths. In ChRIS, porter carries people to their ChRIS; tug moves the ChRIS itself. The ground is everything a ChRIS stands on: a container engine, a virtual machine, a cluster, a cloud account.
 
 ```
 npx @fnndsc/tug
@@ -51,6 +50,10 @@ This repository is also a GitHub Action: it brings up a throwaway ChRIS for a pl
   id: chris
 - run: my-tests --cube ${{ steps.chris.outputs.cube-url }}
 ```
+
+## Why "tug"
+
+The mise stack is named after a harbour. A ChRIS is a vessel; the place each person works in it is their *berth*; *porter* meets people at the quay and carries them to their berth. A *tug* does the other job in a harbour: it moves the vessels themselves, pulling a ship into its berth and taking it out again. tug does that for ChRIS: it brings a ChRIS onto the ground it will stand on (your laptop, a server, a cloud machine, an OpenShift cluster) and takes it off again. porter is for the people aboard; tug is for the vessel. The name is just the word, not an acronym.
 
 ## Read on
 

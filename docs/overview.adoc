@@ -7,11 +7,9 @@ tug is the program an operator runs to bring a ChRIS into existence and to look 
 
 == The name
 
-*TUG Unlocks Ground.*
+tug is named for the harbour boat. The mise stack borrows its names from a harbour. A ChRIS is a vessel; each person who uses it has a berth; porter is the one who meets people at the quay and carries them to their berth. A tug does a different job: it moves the vessels themselves, pulling them into a berth and out again.
 
-The mise stack borrows its names from a harbour. A ChRIS is a vessel; each person who uses it has a berth; porter is the one who meets people at the quay and carries them to their berth. A tug does a different job: it moves the vessels themselves, pulling them into a berth and out again.
-
-The ground is whatever a ChRIS stands on: a container engine on a laptop, a virtual machine, an OpenShift cluster, the cloud account that pays for them. tug unlocks that ground, and porter never does.
+tug does that for ChRIS. It brings a ChRIS onto the ground it will stand on, whether a container engine on a laptop, a virtual machine, an OpenShift cluster, or the cloud account that pays for them, and takes it off again. porter never touches that ground; tug never carries the people aboard. The name is the word, not an acronym.
 
 == Two planes, two doors
 
